@@ -1,0 +1,54 @@
+set dotenv-load
+
+flask := "uv run flask --app payment_api.app"
+
+# List the available commands
+default:
+  @just --list
+
+# Install dependencies, create .env and turn on the git hooks
+setup:
+  uv sync
+  test -f .env || cp .env.example .env
+  uv run pre-commit install
+
+# Start the local database
+db:
+  docker compose up -d --wait db
+
+# Run the API on port 7000, reloading on changes
+run: db
+  {{flask}} run --debug --port 7000
+
+# Apply database migrations
+upgrade: db
+  {{flask}} db upgrade
+
+# Create an empty migration: just revision "add payments table"
+revision message:
+  {{flask}} db revision -m "{{message}}"
+
+# Run the tests: just test, or just test tests/test_health.py
+test *args:
+  uv run pytest {{args}}
+
+# Lint, format and type-check every file
+check:
+  uv run pre-commit run --all-files
+
+# Run the push checks without pushing
+check-push:
+  uv run pre-commit run --hook-stage pre-push --all-files
+
+# Build and run the API and database in Docker
+up:
+  docker compose up --build --wait
+
+# Stop the containers, keeping the data
+down:
+  docker compose down
+
+# DELETE the local database and recreate it from db/init.sql
+reset-db:
+  docker compose down -v
+  docker compose up -d --wait db
