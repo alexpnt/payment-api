@@ -1,0 +1,30 @@
+services:
+    db:
+      image: postgres:18-alpine
+      environment:
+        POSTGRES_USER: app
+        POSTGRES_PASSWORD: app
+        POSTGRES_DB: app
+      ports:
+        - "127.0.0.1:5432:5432"
+      volumes:
+        - db-data:/var/lib/postgresql
+        - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      healthcheck:
+        test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U app -d app"]
+        interval: 2s
+        timeout: 3s
+        retries: 15
+
+    api:
+      build: .
+      environment:
+        DATABASE_URL: postgresql+psycopg://app:app@db:5432/app
+      ports:
+        - "127.0.0.1:7000:7000"
+      depends_on:
+        db:
+          condition: service_healthy
+
+volumes:
+  db-data:
