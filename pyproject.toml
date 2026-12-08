@@ -1,3 +1,4 @@
+
 [project]
 name = "solid-works-payment-api"
 version = "0.1.0"
@@ -18,3 +19,36 @@ dev = [
     "testcontainers[postgres]>=4.15",
     "ty>=1.2",
 ]
+
+[build-system]
+requires = ["uv_build>=0.13.12,<0.14"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "payment_api"
+
+[tool.ruff.lint]
+select = [
+    "E", "W", "F",  # pycodestyle, pyflakes
+    "I",            # import order
+    "N",            # naming
+    "UP",           # modern syntax
+    "B",            # likely bugs
+    "S",            # security (bandit rules)
+    "A", "C4", "SIM", "PTH", "RUF", "ARG", "DTZ", "LOG", "G", "T20", "ERA",
+    "TRY",          # exception handling
+    "ANN",          # require type hints (ty has no strict mode)
+    "PL",           # pylint
+]
+ignore = ["TRY003"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "PLR2004"]  # assert and literal values are normal in tests
+
+[tool.ty.src]
+include = ["src", "tests"]
+
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--strict-config --strict-markers"
