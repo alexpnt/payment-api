@@ -15,6 +15,7 @@ setup:
 # Start the local database
 db:
   docker compose up -d --wait db
+  docker compose stop api
 
 # Run the API on port 7000, reloading on changes
 run: db
@@ -43,6 +44,7 @@ check-push:
 # Build and run the API and database in Docker
 up:
   docker compose up --build --wait
+  docker compose exec api flask --app payment_api.app db upgrade
 
 # Stop the containers, keeping the data
 down:
