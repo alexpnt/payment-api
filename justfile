@@ -15,10 +15,10 @@ setup:
 # Start the local database
 db:
   docker compose up -d --wait db
-  docker compose stop api
 
 # Run the API on port 7000, reloading on changes
 run: db
+  docker compose stop api
   {{flask}} run --debug --port 7000
 
 # Apply database migrations
