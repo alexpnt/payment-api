@@ -2,6 +2,10 @@
 
 Payment API built with Flask and PostgreSQL.
 
+[![CI](https://github.com/alexpnt/solid-works-payment-api/actions/workflows/ci.yaml/badge.svg?branch=master)](https:/
+/github.com/alexpnt/solid-works-payment-api/actions/workflows/ci.yaml)
+
+
 ## Requirements
 
 - [Docker](https://docs.docker.com/get-docker/) with Compose
