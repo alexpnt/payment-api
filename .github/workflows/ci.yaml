@@ -1,0 +1,35 @@
+name: ci
+
+#conditions
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+# rights
+permissions:
+  contents: read
+
+# stop running jobs when a new one is pushed, to save compute
+# groups: prs and branches
+concurrency:
+  group: "ci-${{ github.ref }}"
+  cancel-in-progress: true
+
+# CI jobs
+jobs:
+  static-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0  # full git history, to scan for private leaks
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          version: "0.13.12"
+      - run: uv sync --locked
+      - run: uv run pre-commit run --all-files --show-diff-on-failure
+      - run: uv run pre-commit run betterleaks-history --hook-stage pre-push --all-files
+      - run: uv run pytest
+      - run: uv audit --locked --preview-features audit-command
+      - run: docker build .
