@@ -16,8 +16,8 @@ setup:
 db:
   docker compose up -d --wait db
 
-# Run the API on port 7000, reloading on changes
-run: db
+# Apply migrations first, then run the API
+run: upgrade
   docker compose stop api
   {{flask}} run --debug --port 7000
 
@@ -50,7 +50,8 @@ up:
 down:
   docker compose down
 
-# DELETE the local database and recreate it from db/init.sql
+# DELETE the local database and recreate it from db/init.sql and the migrations
 reset-db:
   docker compose down -v
   docker compose up -d --wait db
+  {{flask}} db upgrade
