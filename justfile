@@ -1,4 +1,8 @@
+# Load the variables in .env
 set dotenv-load
+
+# Pass recipe arguments to the shell as $1, $2, ..., so "$@" keeps them intact
+set positional-arguments
 
 flask := "uv run flask --app payment_api.app"
 
@@ -20,6 +24,10 @@ db:
 run: upgrade
   docker compose stop api
   {{flask}} run --debug --port 7000
+
+# Open psql in the local database, or run one command: just psql -c '\d payments'
+psql *args: db
+  docker compose exec db psql -U app -d app "$@"
 
 # Apply database migrations
 upgrade: db
