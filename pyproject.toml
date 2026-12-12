@@ -16,6 +16,7 @@ dependencies = [
 dev = [
     "pre-commit>=4.7",
     "pytest>=9.2",
+    "pytest-cov>=7.1.0",
     "testcontainers[postgres]>=4.15",
     "ty>=1.2",
 ]
@@ -71,3 +72,11 @@ include = ["src", "tests"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "--strict-config --strict-markers"
+
+[tool.coverage.run]
+source = ["payment_api"]  # main source package
+branch = true             # check every `if`/else paths
+
+[tool.coverage.report]
+show_missing = true       # show line numbers missed
+skip_covered = true       # hide covered files

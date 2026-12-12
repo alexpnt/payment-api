@@ -33,6 +33,10 @@ revision message:
 test *args:
   uv run pytest {{args}}
 
+# Run the coverage report
+coverage:
+    uv run pytest --cov
+
 # Lint, format and type-check every file
 check:
   uv run pre-commit run --all-files
