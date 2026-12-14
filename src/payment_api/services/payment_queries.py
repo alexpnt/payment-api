@@ -37,7 +37,7 @@ INSERT_PENDING_PAYMENT = text("""
                 VALUES (:cart_id, :payment_method_id, :amount, :currency, 'pending')
                 ON CONFLICT (cart_id) WHERE status IN ('pending', 'succeeded') DO NOTHING
                 RETURNING id, cart_id, status, amount, currency, failure_reason
-                """)
+""")
 UPDATE_PAYMENT = text("""
                 UPDATE payments
                 SET status             = :status,

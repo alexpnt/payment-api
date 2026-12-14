@@ -6,6 +6,7 @@ from uuid import UUID
 from sqlalchemy import Engine
 
 from payment_api.domain.cart import cart_total
+from payment_api.domain.errors import CartNotPayableError, PaymentProviderError
 from payment_api.domain.models import (
     CartLine,
     ChargeCard,
@@ -37,7 +38,14 @@ class PaymentService:
             currency=payment.currency,
         )
         # call the payment provider and charge the user card
-        result = self._charge(request)  # network call
+        try:
+            result = self._charge(request)  # network call
+        except PaymentProviderError:
+            logger.exception(
+                "No answer from the provider for payment %s; it stays pending",
+                payment.id,
+            )
+            return payment
 
         logger.info(
             "Provider answered for payment %s: reference %s",
@@ -76,7 +84,12 @@ class PaymentService:
                     "amount": total.amount,
                     "currency": total.currency,
                 },
-            ).one()
+            ).one_or_none()
+            if row is None:
+                raise CartNotPayableError(
+                    "A payment for this cart is already in progress"
+                )
+
         return queries.to_payment(row), method.provider_token
 
     def _record_result(self, payment: Payment, result: ChargeResult) -> Payment:
