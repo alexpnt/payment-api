@@ -1,10 +1,18 @@
 from decimal import Decimal
 from http import HTTPStatus
 
+import pytest
 from flask.testing import FlaskClient
 from sqlalchemy import Engine, text
 
-from payment_api.domain.models import CartStatus, PaymentStatus
+from payment_api.domain.errors import PaymentProviderError
+from payment_api.domain.models import (
+    CartStatus,
+    ChargeCard,
+    ChargeRequest,
+    ChargeResult,
+    PaymentStatus,
+)
 from tests.data.cart import cart_status, create_cart
 from tests.data.payment import payments_of
 
@@ -106,3 +114,52 @@ class TestDeclinedCard:
         statuses = [payment.status for payment in payments_of(engine, cart_id)]
         assert statuses == [PaymentStatus.FAILED, PaymentStatus.SUCCEEDED]
         assert cart_status(engine, cart_id) == CartStatus.CHECKED_OUT
+
+
+class TestProviderGivesNoAnswer:
+    @pytest.fixture
+    def charge(self) -> ChargeCard:
+        """Overide fixture to use custom provider that emulates a no-answer"""
+
+        def silent_provider(_request: ChargeRequest) -> ChargeResult:
+            raise PaymentProviderError("No answer")
+
+        return silent_provider
+
+    def test_leaves_the_payment_pending(
+        self, client: FlaskClient, engine: Engine
+    ) -> None:
+        # Arrange
+        cart_id = create_cart(engine)
+
+        # Act
+        response = client.post(f"/carts/{cart_id}/payments")
+
+        # Assert
+        assert response.status_code == HTTPStatus.ACCEPTED
+        [payment] = payments_of(engine, cart_id)
+        assert payment.status == PaymentStatus.PENDING
+        assert cart_status(engine, cart_id) == CartStatus.ACTIVE
+        assert response.json == {
+            "id": str(payment.id),
+            "cart_id": str(cart_id),
+            "status": "pending",
+            "amount": "70.00",
+            "currency": "USD",
+            "failure_reason": None,
+        }
+
+    def test_blocks_new_attempts(self, client: FlaskClient, engine: Engine) -> None:
+        # Arrange
+        cart_id = create_cart(engine)
+        client.post(f"/carts/{cart_id}/payments")
+
+        # Act
+        response = client.post(f"/carts/{cart_id}/payments")
+
+        # Assert
+        assert response.status_code == HTTPStatus.CONFLICT
+        assert response.json == {
+            "error": "A payment for this cart is already in progress"
+        }
+        assert len(payments_of(engine, cart_id)) == 1

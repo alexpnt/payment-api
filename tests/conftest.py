@@ -8,8 +8,10 @@ from flask_migrate import upgrade
 from sqlalchemy import Engine, create_engine
 from testcontainers.community.postgres import PostgresContainer
 
+from payment_api.adapters import payment_provider
 from payment_api.adapters.db import db
 from payment_api.app import create_app
+from payment_api.domain.models import ChargeCard
 from payment_api.settings import Settings
 
 BASE_SCHEMA = Path(__file__).parent.parent / "db" / "init.sql"
@@ -45,9 +47,15 @@ def engine(database_url: str) -> Iterator[Engine]:
 
 
 @pytest.fixture
-def app(database_url: str) -> Iterator[Flask]:
+def charge() -> ChargeCard:
+    """The mock provider the test app uses."""
+    return payment_provider.charge
+
+
+@pytest.fixture
+def app(database_url: str, charge: ChargeCard) -> Iterator[Flask]:
     """Test app used across tests"""
-    app = create_app(Settings(database_url=database_url))
+    app = create_app(Settings(database_url=database_url), charge=charge)
     yield app
     with app.app_context():
         db.engine.dispose()
