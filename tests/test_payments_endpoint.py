@@ -15,6 +15,7 @@ from payment_api.domain.models import (
 )
 from tests.data.cart import cart_status, create_cart
 from tests.data.payment import payments_of
+from tests.data.user import create_user
 
 
 class TestPayingACart:
@@ -72,8 +73,8 @@ class TestDeclinedCard:
         self, client: FlaskClient, engine: Engine
     ) -> None:
         # Arrange
-        cart_id = create_cart(engine, token="tok_test_decline")
-
+        user_id = create_user(engine, token="tok_test_decline")
+        cart_id = create_cart(engine, user_id=user_id)
         # Act
         response = client.post(f"/carts/{cart_id}/payments")
 
@@ -94,7 +95,8 @@ class TestDeclinedCard:
 
     def test_cart_can_be_paid_again(self, client: FlaskClient, engine: Engine) -> None:
         # Arrange
-        cart_id = create_cart(engine, token="tok_test_decline")
+        user_id = create_user(engine, token="tok_test_decline")
+        cart_id = create_cart(engine, user_id=user_id)
         client.post(f"/carts/{cart_id}/payments")
         with engine.begin() as connection:
             connection.execute(
