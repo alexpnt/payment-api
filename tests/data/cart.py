@@ -1,4 +1,4 @@
-"""Helpers for creating full usable carts, with plain SQL."""
+"""Helpers for create and read carts, with plain SQL."""
 
 from collections.abc import Sequence
 from decimal import Decimal
@@ -18,6 +18,7 @@ def create_cart(
     status: CartStatus = CartStatus.ACTIVE,
     token: str | None = "tok_test_visa",
 ) -> UUID:
+    """Create a fully usable cart."""
     user_id, cart_id = uuid4(), uuid4()
     with engine.begin() as connection:
         # create a user
@@ -73,3 +74,13 @@ def create_cart(
                 {"user_id": user_id, "token": token},
             )
     return cart_id
+
+
+def cart_status(engine: Engine, cart_id: UUID) -> CartStatus:
+    """The current status of the cart."""
+    with engine.connect() as connection:
+        status = connection.execute(
+            text("SELECT status FROM carts WHERE id = :cart_id"),
+            {"cart_id": cart_id},
+        ).scalar_one()
+    return CartStatus(status)

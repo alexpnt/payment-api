@@ -35,7 +35,7 @@ def payments_of(engine: Engine, cart_id: UUID) -> Sequence[Row[Any]]:
     with engine.connect() as connection:
         return connection.execute(
             text("""
-                 SELECT status, amount, currency, provider_reference, failure_reason
+                 SELECT id, status, amount, currency, provider_reference, failure_reason
                  FROM payments
                  WHERE cart_id = :cart_id
                  ORDER BY created_at
