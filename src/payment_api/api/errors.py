@@ -4,6 +4,8 @@ from http import HTTPStatus
 from flask import Flask
 from werkzeug.exceptions import HTTPException
 
+from payment_api.domain.errors import CartNotPayableError
+
 logger = logging.getLogger(__name__)
 
 
@@ -20,3 +22,9 @@ def register_error_handlers(app: Flask) -> None:
         logger.error("Unhandled error", exc_info=error)
         status = HTTPStatus.INTERNAL_SERVER_ERROR
         return {"error": status.phrase}, status
+
+    @app.errorhandler(CartNotPayableError)
+    def handle_cart_not_payable(
+        error: CartNotPayableError,
+    ) -> tuple[dict[str, str], HTTPStatus]:
+        return {"error": str(error)}, HTTPStatus.CONFLICT

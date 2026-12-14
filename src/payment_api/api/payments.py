@@ -28,6 +28,7 @@ def payment_json(payment: Payment) -> dict[str, str | None]:
 
 
 def payments_blueprint(charge: ChargeCard) -> Blueprint:
+    """payment endpoint"""
     blueprint = Blueprint("payments", __name__)
 
     @blueprint.post("/carts/<uuid:cart_id>/payments")
