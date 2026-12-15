@@ -5,6 +5,7 @@ from uuid import UUID
 
 from sqlalchemy import Engine
 
+from payment_api.domain import messages
 from payment_api.domain.cart import cart_total
 from payment_api.domain.errors import (
     CartNotFoundError,
@@ -69,9 +70,11 @@ class PaymentService:
                 queries.SELECT_CART, {"cart_id": cart_id}
             ).one_or_none()
             if cart is None:
-                raise CartNotFoundError("Cart not found")
+                raise CartNotFoundError(messages.CART_NOT_FOUND)
             if cart.status != CartStatus.ACTIVE:
-                raise CartNotPayableError(f"Cart is {cart.status}")
+                raise CartNotPayableError(
+                    messages.CART_NOT_ACTIVE.format(status=cart.status)
+                )
 
             lines = connection.execute(
                 queries.SELECT_CART_LINES, {"cart_id": cart_id}
@@ -92,9 +95,7 @@ class PaymentService:
                 queries.SELECT_DEFAULT_METHOD, {"user_id": cart.user_id}
             ).one_or_none()
             if method is None:
-                raise CartNotPayableError(
-                    "The cart owner has no default payment method"
-                )
+                raise CartNotPayableError(messages.NO_DEFAULT_PAYMENT_METHOD)
 
             # create the pending payment
             row = connection.execute(
@@ -107,9 +108,7 @@ class PaymentService:
                 },
             ).one_or_none()
             if row is None:
-                raise CartNotPayableError(
-                    "A payment for this cart is already in progress"
-                )
+                raise CartNotPayableError(messages.PAYMENT_ALREADY_IN_PROGRESS)
 
         return queries.to_payment(row), method.provider_token
 
