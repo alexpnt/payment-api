@@ -5,6 +5,7 @@ from dataclasses import dataclass, field
 from typing import Self
 
 LOG_FORMAT = "%(asctime)s %(levelname)s %(name)s: %(message)s"
+DB_STATEMENT_TIMEOUT = "10s"
 
 
 @dataclass(frozen=True)

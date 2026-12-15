@@ -10,7 +10,7 @@ from payment_api.api.errors import register_error_handlers
 from payment_api.api.health import health_blueprint
 from payment_api.api.payments import payments_blueprint
 from payment_api.domain.models import ChargeCard
-from payment_api.settings import LOG_FORMAT, Settings
+from payment_api.settings import DB_STATEMENT_TIMEOUT, LOG_FORMAT, Settings
 
 
 def create_app(
@@ -26,6 +26,10 @@ def create_app(
         SQLALCHEMY_ENGINE_OPTIONS={
             "hide_parameters": True,  # keeps logs clean from request params
             "pool_pre_ping": True,  # replace connections the server has dropped
+            "connect_args": {
+                # no statement runs more than DB_STATEMENT_TIMEOUT
+                "options": f"-c statement_timeout={DB_STATEMENT_TIMEOUT}"
+            },
         },
     )
 
