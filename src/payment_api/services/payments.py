@@ -1,9 +1,10 @@
 """Orchestration services: use cases that coordinate the domain, the database and the provider."""
 
 import logging
+from typing import Any
 from uuid import UUID
 
-from sqlalchemy import Engine
+from sqlalchemy import Connection, Engine, Row
 
 from payment_api.domain import messages
 from payment_api.domain.cart import cart_total
@@ -18,6 +19,7 @@ from payment_api.domain.models import (
     ChargeCard,
     ChargeRequest,
     ChargeResult,
+    Money,
     Payment,
     PaymentStatus,
 )
@@ -65,37 +67,14 @@ class PaymentService:
 
         # run inside a transaction: calculate cart total + create a pending payment
         with self._engine.begin() as connection:
-            # get the cart and compute total
-            cart = connection.execute(
-                queries.SELECT_CART, {"cart_id": cart_id}
-            ).one_or_none()
-            if cart is None:
-                raise CartNotFoundError(messages.CART_NOT_FOUND)
-            if cart.status != CartStatus.ACTIVE:
-                raise CartNotPayableError(
-                    messages.CART_NOT_ACTIVE.format(status=cart.status)
-                )
+            # get the cart
+            cart = self._get_cart(connection, cart_id)
 
-            lines = connection.execute(
-                queries.SELECT_CART_LINES, {"cart_id": cart_id}
-            ).all()
-            total = cart_total(
-                [
-                    CartLine(
-                        quantity=line.quantity,
-                        unit_price=line.unit_price,
-                        currency=line.currency,
-                    )
-                    for line in lines
-                ]
-            )
+            # compute cart total
+            total = self._compute_cart_total(connection, cart_id)
 
             # get the user default card
-            method = connection.execute(
-                queries.SELECT_DEFAULT_METHOD, {"user_id": cart.user_id}
-            ).one_or_none()
-            if method is None:
-                raise CartNotPayableError(messages.NO_DEFAULT_PAYMENT_METHOD)
+            method = self._get_user_default_method(connection, cart.user_id)
 
             # create the pending payment
             row = connection.execute(
@@ -111,6 +90,47 @@ class PaymentService:
                 raise CartNotPayableError(messages.PAYMENT_ALREADY_IN_PROGRESS)
 
         return queries.to_payment(row), method.provider_token
+
+    @staticmethod
+    def _get_cart(connection: Connection, cart_id: UUID) -> Row[Any]:
+        """Retrieve the cart, given its id. Raise if the cart is unknown or not active."""
+        cart = connection.execute(
+            queries.SELECT_CART, {"cart_id": cart_id}
+        ).one_or_none()
+        if cart is None:
+            raise CartNotFoundError(messages.CART_NOT_FOUND)
+        if cart.status != CartStatus.ACTIVE:
+            raise CartNotPayableError(
+                messages.CART_NOT_ACTIVE.format(status=cart.status)
+            )
+        return cart
+
+    @staticmethod
+    def _compute_cart_total(connection: Connection, cart_id: UUID) -> Money:
+        """Calculate the cart total from its items. Raise if the cart is invalid."""
+        lines = connection.execute(
+            queries.SELECT_CART_LINES, {"cart_id": cart_id}
+        ).all()
+        return cart_total(
+            [
+                CartLine(
+                    quantity=line.quantity,
+                    unit_price=line.unit_price,
+                    currency=line.currency,
+                )
+                for line in lines
+            ]
+        )
+
+    @staticmethod
+    def _get_user_default_method(connection: Connection, user_id: UUID) -> Row[Any]:
+        """Retrieve the user's default payment method. Raise if there is none."""
+        method = connection.execute(
+            queries.SELECT_DEFAULT_METHOD, {"user_id": user_id}
+        ).one_or_none()
+        if method is None:
+            raise CartNotPayableError(messages.NO_DEFAULT_PAYMENT_METHOD)
+        return method
 
     def _record_result(self, payment: Payment, result: ChargeResult) -> Payment:
         status = PaymentStatus.SUCCEEDED if result.succeeded else PaymentStatus.FAILED
