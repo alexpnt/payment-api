@@ -6,9 +6,14 @@ from uuid import UUID
 from sqlalchemy import Engine
 
 from payment_api.domain.cart import cart_total
-from payment_api.domain.errors import CartNotPayableError, PaymentProviderError
+from payment_api.domain.errors import (
+    CartNotFoundError,
+    CartNotPayableError,
+    PaymentProviderError,
+)
 from payment_api.domain.models import (
     CartLine,
+    CartStatus,
     ChargeCard,
     ChargeRequest,
     ChargeResult,
@@ -52,14 +57,22 @@ class PaymentService:
             payment.id,
             result.provider_reference,
         )
-        # checkout by recording the result
+        # checkout by recording the result (cart and payment) under a transaction
         return self._record_result(payment, result)  # tx 2
 
     def _create_pending_payment(self, cart_id: UUID) -> tuple[Payment, str]:
 
         # run inside a transaction: calculate cart total + create a pending payment
         with self._engine.begin() as connection:
-            cart = connection.execute(queries.SELECT_CART, {"cart_id": cart_id}).one()
+            # get the cart and compute total
+            cart = connection.execute(
+                queries.SELECT_CART, {"cart_id": cart_id}
+            ).one_or_none()
+            if cart is None:
+                raise CartNotFoundError("Cart not found")
+            if cart.status != CartStatus.ACTIVE:
+                raise CartNotPayableError(f"Cart is {cart.status}")
+
             lines = connection.execute(
                 queries.SELECT_CART_LINES, {"cart_id": cart_id}
             ).all()
@@ -73,9 +86,17 @@ class PaymentService:
                     for line in lines
                 ]
             )
+
+            # get the user default card
             method = connection.execute(
                 queries.SELECT_DEFAULT_METHOD, {"user_id": cart.user_id}
-            ).one()
+            ).one_or_none()
+            if method is None:
+                raise CartNotPayableError(
+                    "The cart owner has no default payment method"
+                )
+
+            # create the pending payment
             row = connection.execute(
                 queries.INSERT_PENDING_PAYMENT,
                 {

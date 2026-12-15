@@ -6,7 +6,7 @@ from sqlalchemy import Row, text
 
 from payment_api.domain.models import Payment, PaymentStatus
 
-SELECT_CART = text("SELECT user_id FROM carts WHERE id = :cart_id")
+SELECT_CART = text("SELECT user_id, status FROM carts WHERE id = :cart_id")
 
 ### Cart queries
 ### - SELECT_CART_LINES: Retrieve cart items and their quantities/price
