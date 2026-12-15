@@ -1,5 +1,6 @@
 from decimal import Decimal
 from http import HTTPStatus
+from uuid import uuid4
 
 import pytest
 from flask.testing import FlaskClient
@@ -165,3 +166,84 @@ class TestProviderGivesNoAnswer:
             "error": "A payment for this cart is already in progress"
         }
         assert len(payments_of(engine, cart_id)) == 1
+
+
+class TestCartCannotBePaid:
+    @pytest.mark.parametrize("status", [CartStatus.CHECKED_OUT, CartStatus.ABANDONED])
+    def test_refuses_an_inactive_cart(
+        self, client: FlaskClient, engine: Engine, status: CartStatus
+    ) -> None:
+        # Arrange
+        cart_id = create_cart(engine, status=status)
+
+        # Act
+        response = client.post(f"/carts/{cart_id}/payments")
+
+        # Assert
+        assert response.status_code == HTTPStatus.CONFLICT
+        assert response.json == {"error": f"Cart is {status.value}"}
+        assert payments_of(engine, cart_id) == []
+
+    def test_refuses_a_cart_that_is_already_paid(
+        self, client: FlaskClient, engine: Engine
+    ) -> None:
+        # Arrange
+        cart_id = create_cart(engine)
+        client.post(f"/carts/{cart_id}/payments")
+
+        # Act
+        response = client.post(f"/carts/{cart_id}/payments")
+
+        # Assert
+        assert response.status_code == HTTPStatus.CONFLICT
+        assert response.json == {"error": "Cart is checked_out"}
+        assert len(payments_of(engine, cart_id)) == 1
+
+    def test_refuses_an_empty_cart(self, client: FlaskClient, engine: Engine) -> None:
+        # Arrange
+        cart_id = create_cart(engine, items=[])
+
+        # Act
+        response = client.post(f"/carts/{cart_id}/payments")
+
+        # Assert
+        assert response.status_code == HTTPStatus.CONFLICT
+        assert response.json == {"error": "Cart is empty"}
+        assert payments_of(engine, cart_id) == []
+
+    def test_refuses_an_owner_without_a_default_card(
+        self, client: FlaskClient, engine: Engine
+    ) -> None:
+        # Arrange
+        user_id = create_user(engine, token=None)
+        cart_id = create_cart(engine, user_id=user_id)
+
+        # Act
+        response = client.post(f"/carts/{cart_id}/payments")
+
+        # Assert
+        assert response.status_code == HTTPStatus.CONFLICT
+        assert response.json == {
+            "error": "The cart owner has no default payment method"
+        }
+        assert payments_of(engine, cart_id) == []
+
+
+class TestUnknownCart:
+    def test_answers_not_found(self, client: FlaskClient) -> None:
+        # Arrange
+        cart_id = uuid4()
+
+        # Act
+        response = client.post(f"/carts/{cart_id}/payments")
+
+        # Assert
+        assert response.status_code == HTTPStatus.NOT_FOUND
+        assert response.json == {"error": "Cart not found"}
+
+    def test_answers_not_found_for_a_malformed_id(self, client: FlaskClient) -> None:
+        # Act
+        response = client.post("/carts/not-a-uuid/payments")
+
+        # Assert
+        assert response.status_code == HTTPStatus.NOT_FOUND
