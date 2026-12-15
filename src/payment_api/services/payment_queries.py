@@ -6,11 +6,11 @@ from sqlalchemy import Row, text
 
 from payment_api.domain.models import Payment, PaymentStatus
 
-SELECT_CART = text("SELECT user_id, status FROM carts WHERE id = :cart_id")
-
 ### Cart queries
+### - SELECT_CART: Retrieve the cart owner and status
 ### - SELECT_CART_LINES: Retrieve cart items and their quantities/price
 ### - CHECK_OUT_CART: Mark a cart as paid (check out)
+SELECT_CART = text("SELECT user_id, status FROM carts WHERE id = :cart_id")
 SELECT_CART_LINES = text("""
                 SELECT ci.quantity, ci.unit_price, p.currency
                 FROM cart_items ci
@@ -24,7 +24,7 @@ CHECK_OUT_CART = text(
 
 ### Payment queries:
 ### - SELECT_DEFAULT_METHOD: Retrieve the user default payment method
-### - INSERT_PENDING_PAYMENT: Create a pending payment. Return an empty row if there is a conflict
+### - INSERT_PENDING_PAYMENT: Create a pending payment. Return no row if there is a conflict
 ### - UPDATE_PAYMENT: Update the payment status (succeeded or failed)
 SELECT_DEFAULT_METHOD = text("""
                 SELECT id, provider_token

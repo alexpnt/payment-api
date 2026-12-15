@@ -5,7 +5,7 @@ from enum import StrEnum
 from uuid import UUID
 
 ##################################################
-##### Check contrainsts used in the database #####
+##### Check constraints used in the database #####
 ##################################################
 
 
@@ -40,7 +40,7 @@ class CartLine:
 
 
 ##################################################
-##### Paymet contract for API and Services   #####
+##### Payment contract for API and Services  #####
 ##################################################
 
 

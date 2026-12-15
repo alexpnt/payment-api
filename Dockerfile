@@ -1,4 +1,4 @@
-# stage 1: build depenencies
+# stage 1: build dependencies
 FROM python:3.15-slim-trixie AS build
 
 COPY --from=ghcr.io/astral-sh/uv:0.13.12 /uv /bin/uv

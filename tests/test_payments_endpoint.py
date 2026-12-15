@@ -122,7 +122,7 @@ class TestDeclinedCard:
 class TestProviderGivesNoAnswer:
     @pytest.fixture
     def charge(self) -> ChargeCard:
-        """Overide fixture to use custom provider that emulates a no-answer"""
+        """Override fixture to use custom provider that emulates a no-answer"""
 
         def silent_provider(_request: ChargeRequest) -> ChargeResult:
             raise PaymentProviderError("No answer")

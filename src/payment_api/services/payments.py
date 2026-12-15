@@ -136,7 +136,7 @@ class PaymentService:
         status = PaymentStatus.SUCCEEDED if result.succeeded else PaymentStatus.FAILED
 
         # run inside a transaction:
-        # - move the paymet status to either succeeded or failed
+        # - move the payment status to either succeeded or failed
         # - check out cart
         with self._engine.begin() as connection:
             row = connection.execute(

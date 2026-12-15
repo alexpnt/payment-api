@@ -10,7 +10,7 @@ logger = logging.getLogger(__name__)
 
 
 def register_error_handlers(app: Flask) -> None:
-    """Standardise errors message structures."""
+    """Standardise error message structures."""
 
     @app.errorhandler(HTTPException)
     def handle_http_error(error: HTTPException) -> tuple[dict[str, str | None], int]:

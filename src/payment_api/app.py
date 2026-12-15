@@ -24,7 +24,7 @@ def create_app(
     app.config.from_mapping(
         SQLALCHEMY_DATABASE_URI=settings.database_url,
         SQLALCHEMY_ENGINE_OPTIONS={
-            "hide_parameters": True,  # keeps logs clean from request params
+            "hide_parameters": True,  # keeps logs clean from SQL params
             "pool_pre_ping": True,  # replace connections the server has dropped
             "connect_args": {
                 # no statement runs more than DB_STATEMENT_TIMEOUT
@@ -33,7 +33,7 @@ def create_app(
         },
     )
 
-    # run migrations
+    # connect the database and add the flask db commands
     db.init_app(app)
     migrate.init_app(app, db)
 

@@ -40,16 +40,16 @@ select = [
     "C90",              # McCabe
     "S",            # security (bandit)
     "A",           # flake8
-    "C4",               # McCabe
+    "C4",               # flake8, comprehensions
     "SIM",         # flake8, simplify
     "PTH",      # flake8, pathlib
     "RUF",      # ruff
-    "ARG", # flake8, ununsed-args
+    "ARG", # flake8, unused-args
     "DTZ",        # flake8, datetimez
     "LOG",          # flake8, logging
     "G",      # flake8, logging format
     "T20",            # flake8, print
-    "ERA",              # eradicate commeted code
+    "ERA",              # eradicate commented code
     "TRY",            # exception handling
     "ANN",      # flake8, type hints
     "PL",                       # pylint
