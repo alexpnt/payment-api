@@ -1,3 +1,7 @@
+class CartNotFoundError(Exception):
+    """The cart does not exist."""
+
+
 class CartNotPayableError(Exception):
     """The cart cannot be paid in its current state."""
 
