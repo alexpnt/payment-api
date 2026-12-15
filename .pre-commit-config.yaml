@@ -7,7 +7,7 @@ repos:
     rev: v6.0.0
     hooks:
       - id: trailing-whitespace
-        exclude: ^migrations/versions/
+        exclude: ^migrations/versions/|\.pdf$
       - id: end-of-file-fixer
       - id: check-toml
       - id: check-yaml
